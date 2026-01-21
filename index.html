@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>好人緣祝福語練習器</title>
+    <style>
+        :root {
+            /* 多巴胺色系：溫暖、明亮、愉悅 */
+            --bg-color: #FFF9F0;
+            --primary-pink: #FF9AA2;
+            --primary-orange: #FFB7B2;
+            --primary-yellow: #FFF5BA; /* 適合文字背景 */
+            --primary-green: #E2F0CB;
+            --primary-blue: #B5EAD7;
+            --primary-purple: #C7CEEA;
+            --text-color: #5D5C61;
+            --card-shadow: 0 8px 16px rgba(0,0,0,0.1);
+            --btn-shadow: 0 4px 0 rgba(0,0,0,0.15);
+            
+            /* 新增：新年專用金色，讓紅包更顯眼 */
+            --newyear-gold: #FFC107; 
+        }
+
+        * {
+            box-sizing: border-box;
+            user-select: none; /* 防止選取文字干擾拖曳感 */
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", "Heiti TC", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow: hidden; /* 防止灑花時出現卷軸 */
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 800px;
+            background-color: #fff;
+            border-radius: 30px;
+            box-shadow: var(--card-shadow);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 90vh; /* 手機上佔滿高度 */
+            position: relative;
+            border: 5px solid #fff;
+            z-index: 10; /* 確保內容在背景之上，但灑花會在最上層 */
+        }
+
+        /* 頂部標題列 */
+        header {
+            background-color: var(--primary-pink);
+            padding: 20px;
+            text-align: center;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: bold;
+            letter-spacing: 2px;
+            position: relative;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+
+        /* 返回按鈕 */
+        .home-btn {
+            position: absolute;
+            left: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: white;
+            color: var(--primary-pink);
+            border: none;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            box-shadow: var(--btn-shadow);
+            display: none; /* 初始隱藏 */
+            align-items: center;
+            justify-content: center;
+        }
+
+        .home-btn:active {
+            transform: translateY(-50%) scale(0.95);
+        }
+
+        /* 頁面切換容器 */
+        .screen {
+            flex: 1;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-y: auto;
+        }
+
+        /* 隱藏頁面 */
+        .hidden {
+            display: none !important;
+        }
+
+        /* --- 主選單樣式 --- */
+        .menu-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr); /* 手機版雙欄 */
+            gap: 20px;
+            width: 100%;
+            max-width: 600px;
+            margin-top: 20px;
+        }
+
+        @media (min-width: 600px) {
+            .menu-grid {
+                grid-template-columns: repeat(3, 1fr); /* 電腦版三欄 */
+            }
+        }
+
+        .menu-item {
+            background-color: #eee;
+            border-radius: 25px;
+            padding: 25px 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: var(--btn-shadow);
+            border: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            height: 160px;
+        }
+
+        .menu-item:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+
+        .menu-icon {
+            font-size: 3rem;
+            margin-bottom: 5px;
+            /* 新增：白色光暈，讓圖示在任何背景下都清楚 */
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.9);
+        }
+
+        .menu-text {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #555;
+        }
+
+        /* 各主題顏色 */
+        /* 修改：新年改為金色，讓紅包更顯眼，文字改深色 */
+        .theme-newyear { background-color: var(--newyear-gold); color: #555; }
+        .theme-horse { background-color: var(--primary-orange); color: white; }
+        .theme-food { background-color: var(--primary-yellow); color: #555; }
+        .theme-festival { background-color: var(--primary-green); color: #555; }
+        .theme-birthday { background-color: var(--primary-blue); color: #555; }
+        .theme-grad { background-color: var(--primary-purple); color: white; }
+
+        /* --- 遊戲畫面樣式 --- */
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background-color: #eee;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background-color: var(--primary-green);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        /* 聽題按鈕區 */
+        .hint-area {
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* 修改：讓提示按鈕更醒目 (橘色邊框 + 白色背景 + 閃動特效) */
+        .btn-hint {
+            background-color: #FFF; /* 改回白底，讓 Emoji 清楚 */
+            border: 3px solid #FF9800; /* 粗橘色邊框 */
+            color: #E65100; /* 深橘色文字 */
+            padding: 10px 24px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 1.2rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: bold;
+            box-shadow: 0 4px 0 #FFCC80;
+            transition: transform 0.1s;
+            animation: hint-pulse 2s infinite ease-in-out; /* 加入閃動動畫 */
+        }
+        
+        .btn-hint:active {
+            transform: translateY(2px);
+            box-shadow: none;
+            animation: none; /* 點擊時暫停動畫 */
+        }
+
+        /* 定義呼吸燈閃動動畫 */
+        @keyframes hint-pulse {
+            0% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 152, 0, 0.4); }
+            50% { transform: scale(1.05); box-shadow: 0 0 0 10px rgba(255, 152, 0, 0); }
+            100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(255, 152, 0, 0); }
+        }
+
+        /* 答題區域 */
+        .sentence-box {
+            width: 100%;
+            min-height: 100px;
+            background-color: #f8f9fa;
+            border: 3px dashed #ccc;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            padding: 15px;
+            gap: 10px;
+            transition: border-color 0.3s;
+        }
+
+        .sentence-box.correct {
+            border-color: #88B04B;
+            background-color: #f0fdf4;
+        }
+
+        .placeholder-text {
+            color: #bbb;
+            font-size: 1.1rem;
+            pointer-events: none;
+        }
+
+        /* 詞卡樣式 */
+        .word-card {
+            padding: 12px 24px;
+            background-color: white;
+            border: 2px solid; /* 顏色由 JS 動態決定 */
+            border-radius: 15px;
+            font-size: 1.4rem;
+            cursor: pointer;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+            transition: all 0.2s;
+            font-weight: bold;
+            position: relative;
+        }
+
+        .word-card:active {
+            transform: scale(0.95);
+        }
+
+        /* 在句子區的詞卡 */
+        .word-card.in-sentence {
+            animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* 在詞庫區已選的詞卡（變灰） */
+        .word-card.used {
+            opacity: 0.3;
+            pointer-events: none;
+            background-color: #eee;
+            border-color: #ccc !important;
+            box-shadow: none;
+            transform: translateY(4px);
+        }
+
+        @keyframes popIn {
+            from { transform: scale(0.5); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        .word-bank {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+            width: 100%;
+            margin-bottom: auto; /* 推擠下方按鈕 */
+        }
+
+        /* 控制按鈕區 */
+        .controls {
+            width: 100%;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 20px;
+            padding-bottom: 20px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            border-radius: 50px;
+            border: none;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.2);
+            transition: transform 0.1s, background-color 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn:active {
+            transform: translateY(4px);
+            box-shadow: none;
+        }
+        
+        .btn:disabled {
+            background-color: #ddd !important;
+            color: #999 !important;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-reset { background-color: #FF6F61; color: white; }
+        .btn-speak { background-color: var(--primary-yellow); color: #555; display: none; }
+        
+        .btn-prev { background-color: #eee; color: #666; }
+        
+        /* Next 按鈕有兩種狀態：一般(跳過) 和 成功(下一題) */
+        .btn-next { background-color: #eee; color: #666; }
+        .btn-next.success-mode {
+            background-color: var(--primary-blue);
+            color: #444;
+            animation: pulse 1s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        /* 回饋訊息 */
+        .feedback {
+            height: 40px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            text-align: center;
+            margin-bottom: 10px;
+            color: #555;
+        }
+
+        .feedback.success { color: #88B04B; }
+        .feedback.retry { color: #FF6F61; }
+
+        /* 完成畫面 */
+        .celebration {
+            text-align: center;
+            animation: popIn 0.5s ease;
+        }
+        .big-icon {
+            font-size: 5rem;
+            margin-bottom: 20px;
+            display: block;
+        }
+
+        /* --- 灑花特效樣式 --- */
+        .confetti-piece {
+            position: fixed;
+            top: -50px;
+            font-size: 2rem;
+            pointer-events: none; /* 讓點擊可以穿透 */
+            z-index: 9999;
+            animation: fall linear forwards;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(110vh) rotate(360deg); opacity: 0; }
+        }
+
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <header id="app-header">
+        <button class="home-btn" onclick="goHome()">🏠</button>
+        <span id="header-title">好人緣祝福語練習器</span>
+    </header>
+
+    <!-- 主選單 -->
+    <div id="menu-screen" class="screen">
+        <p style="font-size: 1.2rem; color: #888;">請選擇一個主題開始練習！</p>
+        <div class="menu-grid">
+            <!-- 新年改為金色主題 -->
+            <button class="menu-item theme-newyear" onclick="startGame('newyear')">
+                <span class="menu-icon">福</span>
+                <span class="menu-text">新年祝福</span>
+            </button>
+            <button class="menu-item theme-horse" onclick="startGame('horse')">
+                <span class="menu-icon">🐴</span>
+                <span class="menu-text">馬年祝福</span>
+            </button>
+            <button class="menu-item theme-food" onclick="startGame('food')">
+                <span class="menu-icon">🍎</span>
+                <span class="menu-text">食物祝福</span>
+            </button>
+            <button class="menu-item theme-festival" onclick="startGame('festival')">
+                <span class="menu-icon">🏮</span>
+                <span class="menu-text">節慶祝福</span>
+            </button>
+            <button class="menu-item theme-birthday" onclick="startGame('birthday')">
+                <span class="menu-icon">🎂</span>
+                <span class="menu-text">生日祝福</span>
+            </button>
+            <button class="menu-item theme-grad" onclick="startGame('graduation')">
+                <span class="menu-icon">🎓</span>
+                <span class="menu-text">畢業祝福</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 遊戲區域 -->
+    <div id="game-screen" class="screen hidden">
+        <div class="progress-bar">
+            <div class="progress-fill" id="progress-fill"></div>
+        </div>
+
+        <!-- 聽題提示按鈕 -->
+        <div class="hint-area">
+            <button class="btn-hint" onclick="speakCurrentQuestion()">
+                👂 先聽聽看
+            </button>
+        </div>
+
+        <div class="feedback" id="feedback-area"></div>
+
+        <!-- 句子組合區 -->
+        <div class="sentence-box" id="sentence-area">
+            <span class="placeholder-text">點擊下方的語詞卡片...</span>
+        </div>
+
+        <!-- 詞彙庫 -->
+        <div class="word-bank" id="word-bank">
+            <!-- 詞卡會由 JS 生成 -->
+        </div>
+
+        <div class="controls">
+            <!-- 增加導航按鈕 -->
+            <button class="btn btn-prev" id="btn-prev" onclick="prevQuestion()">⬅️ 上一題</button>
+            <button class="btn btn-reset" onclick="resetCurrentQuestion()">↺ 重來</button>
+            <button class="btn btn-speak" id="btn-speak" onclick="speakCurrentQuestion()">🔊 再聽一次</button>
+            <!-- 下一題按鈕，預設顯示跳過，答對後變樣式 -->
+            <button class="btn btn-next" id="btn-next" onclick="nextQuestion()">跳下一題 ⏭️</button>
+        </div>
+    </div>
+
+    <!-- 結算畫面 -->
+    <div id="result-screen" class="screen hidden">
+        <div class="celebration">
+            <span class="big-icon">🏆</span>
+            <h2 style="color: var(--primary-pink);">太棒了！挑戰成功！</h2>
+            <p style="font-size: 1.2rem; margin: 20px 0;">你學會了好多好聽的祝福語，<br>快去說給這大家聽吧！</p>
+            <button class="btn theme-food" onclick="goHome()" style="margin: 0 auto; color: #555;">選其他主題</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- 題庫資料 ---
+    const database = {
+        newyear: {
+            title: "🧧 新年祝福",
+            color: "#FFC107", // 改為金色
+            questions: [
+                { chunks: ["祝您", "新年", "快樂", "身體好"], full: "祝您新年快樂身體好" },
+                { chunks: ["祝您", "身體", "健康", "精神好"], full: "祝您身體健康精神好" },
+                { chunks: ["恭喜", "發財", "好運", "來"], full: "恭喜發財好運來" },
+                { chunks: ["祝您", "大吉", "大利", "好運到"], full: "祝您大吉大利好運到" },
+                { chunks: ["祝您", "事事", "順心", "平平安安"], full: "祝您事事順心平平安安" },
+                { chunks: ["祝您", "萬事", "如意", "大發財"], full: "祝您萬事如意大發財" },
+                { chunks: ["祝您", "年年", "有餘", "福氣多"], full: "祝您年年有餘福氣多" },
+                { chunks: ["祝您", "歲歲", "平安", "沒煩惱"], full: "祝您歲歲平安沒煩惱" },
+                { chunks: ["祝您", "步步", "高升", "大成功"], full: "祝您步步高升大成功" },
+                { chunks: ["祝您", "花開", "富貴", "好運", "來"], full: "祝您花開富貴好運來" },
+                { chunks: ["祝您", "金玉", "滿堂", "幸福", "多"], full: "祝您金玉滿堂幸福多" },
+                { chunks: ["祝您", "迎春", "納福", "喜洋洋"], full: "祝您迎春納福喜洋洋" },
+                { chunks: ["新的一年", "祝您", "心想", "事成", "美夢成真"], full: "新的一年祝您心想事成美夢成真" },
+                { chunks: ["祝您", "吉祥", "如意", "快樂多"], full: "祝您吉祥如意快樂多" },
+                { chunks: ["祝您", "鴻運", "當頭", "好運", "來"], full: "祝您鴻運當頭好運來" },
+                { chunks: ["祝您", "歲歲", "平安", "福氣", "多"], full: "祝您歲歲平安福氣多" },
+                // 新增：幽默祝福
+                { chunks: ["祝您", "紅包", "滿到", "拿不動"], full: "祝您紅包滿到拿不動" },
+                { chunks: ["祝您", "睡飽", "吃飽", "沒煩惱"], full: "祝您睡飽吃飽沒煩惱" },
+                { chunks: ["祝您", "天天", "開心", "笑呵呵"], full: "祝您天天開心笑呵呵" },
+                { chunks: ["祝您", "好運", "連連", "擋不住"], full: "祝您好運連連擋不住" },
+                // 移動：從節慶祝福移過來
+                { chunks: ["祝您", "春節", "吉祥", "好運到"], full: "祝您春節吉祥好運到" }
+                // 移除：過年紅包數不完
+            ]
+        },
+        horse: {
+            title: "🐴 馬年祝福",
+            color: "#FFB7B2",
+            questions: [
+                { chunks: ["祝您", "新的一年", "馬到", "成功"], full: "祝您新的一年馬到成功" },
+                { chunks: ["祝您", "馬力", "十足", "向前衝"], full: "祝您馬力十足向前衝" },
+                { chunks: ["祝您", "馬年", "行", "大運"], full: "祝您馬年行大運" },
+                { chunks: ["祝您", "馬上", "高分", "得第一"], full: "祝您馬上高分得第一" },
+                { chunks: ["祝您", "龍馬", "精神", "身體壯"], full: "祝您龍馬精神身體壯" },
+                // 修改：考第一 -> 得第一
+                { chunks: ["祝您", "一馬", "當先", "得第一"], full: "祝您一馬當先得第一" },
+                { chunks: ["祝您", "萬馬", "奔騰", "氣勢好"], full: "祝您萬馬奔騰氣勢好" },
+                { chunks: ["祝您", "天馬", "行空", "有創意"], full: "祝您天馬行空有創意" },
+                { chunks: ["祝您", "快馬", "加鞭", "更進步"], full: "祝您快馬加鞭更進步" },
+                { chunks: ["祝您", "馬年", "好運", "擋不住"], full: "祝您馬年好運擋不住" },
+                { chunks: ["祝您", "馬年", "財源", "滾滾來"], full: "祝您馬年財源滾滾來" },
+                { chunks: ["祝您", "馬年", "平安", "又健康"], full: "祝您馬年平安又健康" },
+                { chunks: ["祝您", "馬年", "學習", "頂呱呱"], full: "祝您馬年學習頂呱呱" },
+                { chunks: ["祝您", "金馬", "奔騰", "迎富貴"], full: "祝您金馬奔騰迎富貴" },
+                // 新增：幽默祝福
+                { chunks: ["祝您", "像馬", "帥氣", "又", "有活力"], full: "祝您像馬帥氣又有活力" },
+                { chunks: ["祝您", "馬力", "十足", "馬上", "成功"], full: "祝您馬力十足馬上成功" },
+                // 新增：新的一年祝您馬上幸福
+                { chunks: ["新的一年", "祝您", "馬上", "幸福"], full: "新的一年祝您馬上幸福" }
+            ]
+        },
+        food: {
+            title: "🍎 食物祝福",
+            color: "#FFF5BA",
+            questions: [
+                { chunks: ["吃", "蘋果", "祝您", "平平安安"], full: "吃蘋果祝您平平安安" },
+                { chunks: ["吃", "橘子", "祝您", "大吉大利"], full: "吃橘子祝您大吉大利" },
+                { chunks: ["吃", "鳳梨", "祝您", "好運", "旺旺來"], full: "吃鳳梨祝您好運旺旺來" },
+                { chunks: ["吃", "菜頭", "祝您", "好彩頭"], full: "吃菜頭祝您好彩頭" },
+                { chunks: ["吃", "糖果", "祝您", "甜甜蜜蜜"], full: "吃糖果祝您甜甜蜜蜜" },
+                { chunks: ["吃", "年糕", "祝您", "步步高升"], full: "吃年糕祝您步步高升" },
+                { chunks: ["吃", "魚", "祝您", "年年有餘"], full: "吃魚祝您年年有餘" },
+                { chunks: ["吃", "湯圓", "祝您", "團團圓圓"], full: "吃湯圓祝您團團圓圓" },
+                { chunks: ["吃", "水餃", "祝您", "招財進寶"], full: "吃水餃祝您招財進寶" },
+                { chunks: ["吃", "花生", "祝您", "好事發生"], full: "吃花生祝您好事發生" },
+                { chunks: ["吃", "柿子", "祝您", "事事如意"], full: "吃柿子祝您事事如意" },
+                { chunks: ["吃", "柚子", "祝您", "保佑平安"], full: "吃柚子祝您保佑平安" },
+                { chunks: ["吃", "韭菜", "祝您", "長長久久"], full: "吃韭菜祝您長長久久" },
+                { chunks: ["吃", "蔥", "祝您", "聰明伶俐"], full: "吃蔥祝您聰明伶俐" },
+                { chunks: ["吃", "芹菜", "祝您", "勤勞好學"], full: "吃芹菜祝您勤勞好學" },
+                { chunks: ["吃", "發糕", "祝您", "大發財"], full: "吃發糕祝您大發財" },
+                { chunks: ["吃", "丸子", "祝您", "事事圓滿"], full: "吃丸子祝您事事圓滿" },
+                { chunks: ["吃", "長年菜", "祝您", "平安長壽"], full: "吃長年菜祝您平安長壽" },
+                { chunks: ["吃", "雞腿", "祝您", "跑得快"], full: "吃雞腿祝您跑得快" },
+                { chunks: ["吃", "青菜", "祝您", "變", "大力士"], full: "吃青菜祝您變大力士" },
+                { chunks: ["吃", "冰淇淋", "祝您", "涼快", "到底"], full: "吃冰淇淋祝您涼快到底" },
+                { chunks: ["吃", "飽飽", "祝您", "長", "高高"], full: "吃飽飽祝您長高高" }
+            ]
+        },
+        festival: {
+            title: "🏮 節慶祝福",
+            color: "#E2F0CB",
+            questions: [
+                { chunks: ["祝您", "中秋節", "月圓", "人團圓"], full: "祝您中秋節月圓人團圓" },
+                { chunks: ["祝您", "端午節", "立蛋", "大成功"], full: "祝您端午節立蛋大成功" },
+                { chunks: ["祝您", "母親節", "青春", "又美麗"], full: "祝您母親節青春又美麗" },
+                { chunks: ["祝您", "聖誕節", "平安", "又喜樂"], full: "祝您聖誕節平安又喜樂" },
+                { chunks: ["祝您", "教師節", "事事", "都順心"], full: "祝您教師節事事都順心" },
+                { chunks: ["祝您", "元宵節", "團圓", "吃湯圓"], full: "祝您元宵節團圓吃湯圓" },
+                { chunks: ["祝您", "兒童節", "開心", "又快樂"], full: "祝您兒童節開心又快樂" },
+                { chunks: ["祝您", "父親節", "帥氣", "第一名"], full: "祝您父親節帥氣第一名" },
+                { chunks: ["祝您", "萬聖節", "糖果", "拿不完"], full: "祝您萬聖節糖果拿不完" },
+                { chunks: ["祝您", "感恩節", "溫馨", "又幸福"], full: "祝您感恩節溫馨又幸福" },
+                { chunks: ["祝您", "重陽節", "健康", "又長壽"], full: "祝您重陽節健康又長壽" },
+                { chunks: ["祝您", "勞動節", "放鬆", "好心情"], full: "祝您勞動節放鬆好心情" },
+                { chunks: ["祝您", "祖父母節", "笑口", "常開"], full: "祝您祖父母節笑口常開" },
+                // 幽默祝福
+                { chunks: ["祝您", "中秋節", "烤肉", "吃到飽"], full: "祝您中秋節烤肉吃到飽" },
+                { chunks: ["祝您", "聖誕節", "禮物", "堆成山"], full: "祝您聖誕節禮物堆成山" },
+                { chunks: ["祝您", "兒童節", "幸福", "又滿足"], full: "祝您兒童節幸福又滿足" }
+                // 移除：過年紅包數不完 (移至新年)
+            ]
+        },
+        birthday: {
+            title: "🎂 生日祝福",
+            color: "#B5EAD7",
+            questions: [
+                { chunks: ["祝您", "生日", "快樂"], full: "祝您生日快樂" },
+                { chunks: ["祝您", "願望", "都能", "實現"], full: "祝您願望都能實現" },
+                { chunks: ["祝您", "天", "天", "開", "心"], full: "祝您天天開心" },
+                { chunks: ["祝您", "平安", "健康", "萬事興"], full: "祝您平安健康萬事興" },
+                { chunks: ["祝您", "天天", "快樂", "笑咪咪"], full: "祝您天天快樂笑咪咪" },
+                { chunks: ["祝您", "福星", "高照", "運氣", "好"], full: "祝您福星高照運氣好" },
+                { chunks: ["祝您", "笑口", "常開", "沒煩惱"], full: "祝您笑口常開沒煩惱" },
+                { chunks: ["祝您", "青春", "永駐"], full: "祝您青春永駐" },
+                { chunks: ["祝您", "身體", "健康", "天天", "開心"], full: "祝您身體健康天天開心" },
+                { chunks: ["祝您", "精神", "飽滿", "氣色", "好"], full: "祝您精神飽滿氣色好" },
+                { chunks: ["祝您", "平安", "健康", "有活力"], full: "祝您平安健康有活力" },
+                { chunks: ["祝您", "每天", "笑嘻嘻"], full: "祝您每天笑嘻嘻" },
+                { chunks: ["祝您", "好運", "跟著來"], full: "祝您好運跟著來" },
+                { chunks: ["祝您", "心想", "事成"], full: "祝您心想事成" },
+                { chunks: ["祝您", "日日", "開心", "好心情"], full: "祝您日日開心好心情" },
+                // 新增：幽默祝福
+                { chunks: ["祝您", "禮物", "拆到", "手軟"], full: "祝您禮物拆到手軟" },
+                { chunks: ["祝您", "蛋糕", "大口", "吃光光"], full: "祝您蛋糕大口吃光光" },
+                { chunks: ["祝您", "每天", "都是", "幸運日"], full: "祝您每天都是幸運日" },
+                { chunks: ["祝您", "煩惱", "通通", "丟掉"], full: "祝您煩惱通通丟掉" }
+            ]
+        },
+        graduation: {
+            title: "🎓 畢業祝福",
+            color: "#C7CEEA",
+            questions: [
+                { chunks: ["祝您", "鵬程", "萬里"], full: "祝您鵬程萬里" },
+                { chunks: ["祝您", "畢業", "快樂", "展翅飛"], full: "祝您畢業快樂展翅飛" },
+                { chunks: ["祝您", "勇敢", "向", "前", "走"], full: "祝您勇敢向前走" },
+                { chunks: ["祝您", "前程", "似錦"], full: "祝您前程似錦" },
+                { chunks: ["祝您", "一帆", "風順"], full: "祝您一帆風順" },
+                { chunks: ["祝您", "百尺", "竿頭", "更進", "一步"], full: "祝您百尺竿頭更進一步" },
+                { chunks: ["祝您", "學業", "有成", "向前衝"], full: "祝您學業有成向前衝" },
+                { chunks: ["祝您", "勇敢", "追求", "夢想"], full: "祝您勇敢追求夢想" },
+                { chunks: ["祝您", "築夢", "踏實", "夢想", "成真"], full: "祝您築夢踏實夢想成真" },
+                { chunks: ["祝您", "展翅", "高飛"], full: "祝您展翅高飛" },
+                { chunks: ["祝您", "做", "最好的", "自己"], full: "祝您做最好的自己" },
+                { chunks: ["祝您", "未來", "充滿", "希望"], full: "祝您未來充滿希望" },
+                // 新增：幽默祝福
+                { chunks: ["祝您", "走路", "有風", "氣勢強"], full: "祝您走路有風氣勢強" },
+                { chunks: ["祝您", "朋友", "多到", "數不清"], full: "祝您朋友多到數不清" },
+                { chunks: ["祝您", "變身", "超級", "英雄"], full: "祝您變身超級英雄" },
+                { chunks: ["祝您", "快樂", "像小鳥", "飛高高"], full: "祝您快樂像小鳥飛高高" }
+            ]
+        }
+    };
+
+    // --- 狀態變數 ---
+    let currentCategory = '';
+    let currentQuestions = [];
+    let currentQIndex = 0;
+    let userSelection = [];
+    
+    // --- DOM 元素 ---
+    const screens = {
+        menu: document.getElementById('menu-screen'),
+        game: document.getElementById('game-screen'),
+        result: document.getElementById('result-screen')
+    };
+    const headerTitle = document.getElementById('header-title');
+    const header = document.getElementById('app-header');
+    const homeBtn = document.querySelector('.home-btn');
+    const sentenceArea = document.getElementById('sentence-area');
+    const wordBank = document.getElementById('word-bank');
+    const feedbackArea = document.getElementById('feedback-area');
+    const btnSpeak = document.getElementById('btn-speak');
+    const btnNext = document.getElementById('btn-next');
+    const btnPrev = document.getElementById('btn-prev');
+    const progressFill = document.getElementById('progress-fill');
+
+    // --- 初始化 ---
+    function showScreen(screenName) {
+        Object.values(screens).forEach(s => s.classList.add('hidden'));
+        screens[screenName].classList.remove('hidden');
+        
+        if (screenName === 'menu') {
+            homeBtn.style.display = 'none';
+            headerTitle.innerText = "好人緣祝福語練習器";
+            header.style.backgroundColor = "#FF9AA2";
+        } else {
+            homeBtn.style.display = 'flex';
+        }
+    }
+
+    // --- 遊戲邏輯 ---
+
+    function startGame(category) {
+        currentCategory = category;
+        const data = database[category];
+        
+        // 設定 UI
+        headerTitle.innerText = data.title;
+        header.style.backgroundColor = data.color;
+        
+        // 複製題目並打亂順序
+        currentQuestions = JSON.parse(JSON.stringify(data.questions)); 
+        currentQIndex = 0;
+
+        showScreen('game');
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const qData = currentQuestions[currentQIndex];
+        userSelection = [];
+        
+        // 重置 UI
+        sentenceArea.innerHTML = '<span class="placeholder-text">點擊下方的語詞卡片...</span>';
+        sentenceArea.className = "sentence-box"; // 移除 correct 樣式
+        feedbackArea.innerText = "";
+        feedbackArea.className = "feedback";
+        btnSpeak.style.display = 'none';
+        
+        // 重置 Next 按鈕樣式
+        btnNext.className = "btn btn-next"; 
+        btnNext.innerHTML = "跳下一題 ⏭️";
+        
+        // 更新上一題按鈕狀態
+        btnPrev.disabled = (currentQIndex === 0);
+
+        // 更新進度條
+        const progress = ((currentQIndex) / currentQuestions.length) * 100;
+        progressFill.style.width = `${progress}%`;
+
+        // 準備詞彙庫
+        let chunksWithId = qData.chunks.map((text, idx) => ({ text, id: idx }));
+        shuffleArray(chunksWithId);
+
+        renderWordBank(chunksWithId);
+    }
+
+    function renderWordBank(shuffledChunks) {
+        wordBank.innerHTML = '';
+        shuffledChunks.forEach(item => {
+            const btn = document.createElement('div');
+            btn.className = 'word-card';
+            btn.innerText = item.text;
+            btn.style.borderColor = database[currentCategory].color;
+            btn.style.color = '#555';
+            btn.dataset.id = item.id;
+            
+            btn.onclick = () => selectWord(item, btn);
+            wordBank.appendChild(btn);
+        });
+    }
+
+    function selectWord(item, btnElement) {
+        // 如果已經答對，鎖定操作
+        if (btnNext.classList.contains('success-mode')) return;
+        
+        if (btnElement.classList.contains('used')) return;
+
+        speakText(item.text);
+
+        userSelection.push(item);
+        btnElement.classList.add('used');
+        renderSentenceArea();
+        
+        checkAnswer();
+    }
+
+    function renderSentenceArea() {
+        sentenceArea.innerHTML = '';
+        if (userSelection.length === 0) {
+            sentenceArea.innerHTML = '<span class="placeholder-text">點擊下方的語詞卡片...</span>';
+            return;
+        }
+
+        userSelection.forEach((item, index) => {
+            const chip = document.createElement('div');
+            chip.className = 'word-card in-sentence';
+            chip.innerText = item.text;
+            chip.style.borderColor = database[currentCategory].color;
+            chip.onclick = () => deselectWord(index, item.id);
+            sentenceArea.appendChild(chip);
+        });
+    }
+
+    function deselectWord(selectionIndex, originalId) {
+        // 如果已經答對，鎖定操作
+        if (btnNext.classList.contains('success-mode')) return;
+
+        userSelection.splice(selectionIndex, 1);
+        
+        const bankBtn = wordBank.querySelector(`div[data-id="${originalId}"]`);
+        if (bankBtn) bankBtn.classList.remove('used');
+        
+        renderSentenceArea();
+        feedbackArea.innerText = "";
+    }
+
+    function checkAnswer() {
+        const currentQ = currentQuestions[currentQIndex];
+        const targetSentence = currentQ.chunks.join('');
+        const userSentence = userSelection.map(i => i.text).join('');
+
+        if (userSentence === targetSentence) {
+            onCorrectAnswer();
+        } else if (userSelection.length === currentQ.chunks.length) {
+            feedbackArea.innerText = "🤔 順序好像怪怪的，再試試看！";
+            feedbackArea.className = "feedback retry";
+        }
+    }
+
+    function onCorrectAnswer() {
+        feedbackArea.innerText = "🎉 好棒喔！你答對了！";
+        feedbackArea.className = "feedback success";
+        sentenceArea.classList.add('correct');
+        
+        btnSpeak.style.display = 'flex';
+        
+        // 變更 Next 按鈕樣式為成功
+        btnNext.innerHTML = "下一題 ➜";
+        btnNext.classList.add("success-mode");
+        
+        // 觸發特效與音效
+        triggerConfetti();
+        playWinSound();
+        
+        // 延遲一點點，讓使用者先聽到音效，再聽到語音
+        setTimeout(() => {
+            speakCurrentQuestion();
+        }, 1200);
+    }
+
+    // --- 特效與音效功能 ---
+
+    // 1. 灑花特效 (Emoji 雨)
+    function triggerConfetti() {
+        const emojis = ['🌸', '💮', '🌺', '💐', '🎉', '✨', '🎈', '🌟'];
+        const container = document.body;
+        
+        // 產生 40 個 Emoji 元素
+        for (let i = 0; i < 40; i++) {
+            const el = document.createElement('div');
+            el.className = 'confetti-piece';
+            el.innerText = emojis[Math.floor(Math.random() * emojis.length)];
+            
+            // 隨機位置與動畫時間
+            el.style.left = Math.random() * 100 + 'vw';
+            el.style.animationDuration = (Math.random() * 2 + 2) + 's'; // 2s ~ 4s
+            el.style.fontSize = (Math.random() * 1.5 + 1) + 'rem'; // 大小隨機
+            
+            container.appendChild(el);
+            
+            // 動畫結束後移除元素
+            setTimeout(() => {
+                el.remove();
+            }, 4000);
+        }
+    }
+
+    // 2. 勝利音效 (Web Audio API) - 播放一個簡單的 C 大調和弦
+    function playWinSound() {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        
+        const ctx = new AudioContext();
+        // 音符頻率: C5, E5, G5, C6
+        const notes = [523.25, 659.25, 783.99, 1046.50]; 
+        
+        notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            
+            osc.type = 'sine'; // 正弦波，聲音比較圓潤
+            osc.frequency.value = freq;
+            
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            
+            const now = ctx.currentTime;
+            const startTime = now + i * 0.1; // 琶音效果 (Arpeggio)
+            
+            osc.start(startTime);
+            
+            // 音量包絡 (Envelope): 快速淡入，慢速淡出
+            gain.gain.setValueAtTime(0, startTime);
+            gain.gain.linearRampToValueAtTime(0.2, startTime + 0.05);
+            gain.gain.exponentialRampToValueAtTime(0.001, startTime + 0.5);
+            
+            osc.stop(startTime + 0.6);
+        });
+    }
+
+    // --- 語音功能 ---
+
+    function speakCurrentQuestion() {
+        const text = currentQuestions[currentQIndex].full;
+        speakText(text);
+    }
+
+    function speakText(text) {
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = 'zh-TW';
+        utterance.rate = 0.8; 
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function resetCurrentQuestion() {
+        userSelection = [];
+        
+        const buttons = wordBank.querySelectorAll('.word-card');
+        buttons.forEach(btn => btn.classList.remove('used'));
+        
+        renderSentenceArea();
+        
+        sentenceArea.classList.remove('correct');
+        feedbackArea.innerText = "";
+        btnSpeak.style.display = 'none';
+        
+        // 恢復 Next 按鈕為跳過
+        btnNext.className = "btn btn-next";
+        btnNext.innerHTML = "跳下一題 ⏭️";
+    }
+    
+    // 上一題功能
+    function prevQuestion() {
+        if (currentQIndex > 0) {
+            currentQIndex--;
+            loadQuestion();
+        }
+    }
+
+    // 下一題功能 (含跳過)
+    function nextQuestion() {
+        currentQIndex++;
+        if (currentQIndex < currentQuestions.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        showScreen('result');
+        progressFill.style.width = '100%';
+        triggerConfetti(); // 結束時也灑花一次
+        playWinSound();
+    }
+
+    function goHome() {
+        window.speechSynthesis.cancel();
+        showScreen('menu');
+    }
+
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+    }
+
+</script>
+
+</body>
+</html>
